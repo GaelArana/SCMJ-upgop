@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jardín Inteligente</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom styles for Inter font and general body styling */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Hide click limit messages by default */
+        .click-limit-message {
+            display: none;
+        }
+        /* Show click limit message when active */
+        .click-limit-message.active {
+            display: block;
+        }
+        /* Hide connection status message by default */
+        #connectionStatus {
+            display: none;
+        }
+        /* Show connection status message when active */
+        #connectionStatus.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-green-100 to-blue-100 min-h-screen flex items-center justify-center p-4">
+    <div class="main-container bg-white rounded-3xl shadow-2xl p-8 md:p-10 lg:p-12 w-full max-w-6xl flex flex-col items-center space-y-8">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-green-800 mb-6 text-center">
+            <i data-lucide="leaf" class="inline-block w-10 h-10 mr-3 text-green-600"></i>
+            Monitoreo y Control del Jardín
+        </h1>
+        
+        <!-- Connection Status Message -->
+        <div id="connectionStatus" class="hidden text-center p-3 mt-4 rounded-lg font-semibold text-white bg-red-500 w-full">
+            <i data-lucide="wifi-off" class="inline-block w-6 h-6 mr-2"></i>
+            Dispositivo Desconectado
+        </div>
+
+        <!-- Control Section -->
+        <div class="control-section bg-green-50 p-6 rounded-2xl shadow-inner w-full flex flex-col lg:flex-row justify-around items-center space-y-6 lg:space-y-0 lg:space-x-6">
+            <div class="pump-control flex flex-col items-center space-y-3 p-4 bg-white rounded-xl shadow-md w-full lg:w-1/2">
+                <h2 class="text-2xl font-semibold text-green-700 flex items-center">
+                    <i data-lucide="droplets" class="w-6 h-6 mr-2 text-blue-500"></i>
+                    Control de Bomba
+                </h2>
+                <button id="toggleButton" class="control-button w-full py-3 px-6 rounded-lg text-white font-bold text-lg transition-all duration-300 ease-in-out shadow-md hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-300 bg-gray-400">
+                    Cargando...
+                </button>
+                <p class="status-text text-gray-700 text-lg">Estado: <span id="bombaStatus" class="font-semibold text-gray-600">Cargando...</span></p>
+                <div id="clickLimitMessagePump" class="click-limit-message text-red-500 text-sm mt-2">Espera un momento antes de volver a hacer clic.</div>
+            </div>
+
+            <div class="pause-controls flex flex-col items-center space-y-3 p-4 bg-white rounded-xl shadow-md w-full lg:w-1/2">
+                <h2 class="text-2xl font-semibold text-green-700 flex items-center">
+                    <i data-lucide="pause" class="w-6 h-6 mr-2 text-yellow-500"></i>
+                    Pausar Auto-Riego
+                </h2>
+                <div class="pause-options flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-3 w-full">
+                    <select id="pauseDuration" class="flex-grow py-2 px-4 border border-gray-300 rounded-lg text-gray-800 focus:ring-2 focus:ring-green-500 focus:border-green-500 transition-all duration-200">
+                        <option value="30">30 Segundos</option>
+                        <option value="60">1 Minuto</option>
+                        <option value="300">5 Minutos</option>
+                        <option value="1800">30 Minutos</option>
+                        <option value="3600">1 Hora</option>
+                    </select>
+                    <button id="pauseButton" class="py-2 px-5 bg-yellow-500 text-white rounded-lg font-semibold shadow-md hover:bg-yellow-600 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-yellow-300">Pausar</button>
+                </div>
+                <button id="cancelPauseButton" class="py-2 px-5 bg-red-500 text-white rounded-lg font-semibold shadow-md hover:bg-red-600 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-red-300 mt-2">Cancelar Pausa</button>
+                <div id="clickLimitMessagePause" class="click-limit-message text-red-500 text-sm mt-2">Espera un momento antes de volver a hacer clic.</div>
+            </div>
+        </div>
+
+        <!-- Top Info Grid -->
+        <div class="top-info-grid w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="time-section bg-blue-50 p-6 rounded-2xl shadow-md flex flex-col items-center justify-center">
+                <h2 class="text-2xl font-semibold text-blue-700 flex items-center">
+                    <i data-lucide="clock" class="w-6 h-6 mr-2 text-blue-500"></i>
+                    Hora Actual
+                </h2>
+                <div id="hora" class="time-value text-5xl md:text-6xl font-bold text-blue-800 mt-3">Cargando...</div>
+            </div>
+            <div class="message-column flex flex-col space-y-4">
+                <div id="systemMessage" class="message-box system-message bg-gray-200 text-gray-800 p-4 rounded-xl shadow-inner text-center font-medium min-h-[80px] flex items-center justify-center">
+                    Sistema Operativo
+                </div>
+                <div id="userMessage" class="message-box user-message bg-blue-100 text-blue-800 p-4 rounded-xl shadow-inner text-center font-medium min-h-[80px] flex items-center justify-center"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Info Grid - Adjusted Layout -->
+        <div class="bottom-info-grid w-full grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Sensors Grid - Adjusted to fit Humedad Suelo as a full row, then 3 columns below -->
+            <div class="sensors-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-6 bg-purple-50 rounded-2xl shadow-md">
+                <!-- Humedad del Suelo now spans all columns -->
+                <div class="sensor-card bg-white p-5 rounded-xl shadow-lg flex flex-col items-center col-span-full" id="cardHumedadSuelo">
+                    <h2 class="text-xl font-semibold text-purple-700 flex items-center">
+                        <i data-lucide="droplet" class="w-5 h-5 mr-2 text-green-500"></i>
+                        Humedad del Suelo
+                    </h2>
+                    <span class="sensor-value text-4xl font-bold text-purple-800 mt-2" id="humedadSueloPromedio">Cargando...</span><span class="unit text-purple-600 text-lg">% (Promedio)</span>
+                    <div class="text-sm text-gray-600 mt-2 flex flex-col items-center">
+                        <span id="humedadSuelo1">S1: N/A%</span>
+                        <span id="humedadSuelo2">S2: N/A%</span>
+                    </div>
+                </div>
+                
+                <!-- Remaining sensors in a 3-column layout on large screens -->
+                <div class="sensor-card bg-white p-5 rounded-xl shadow-lg flex flex-col items-center" id="cardTemperatura">
+                    <h2 class="text-xl font-semibold text-purple-700 flex items-center">
+                        <i data-lucide="thermometer" class="w-5 h-5 mr-2 text-red-500"></i>
+                        Temperatura
+                    </h2>
+                    <span class="sensor-value text-4xl font-bold text-purple-800 mt-2" id="temperatura">Cargando...</span><span class="unit text-purple-600 text-lg">°C</span>
+                </div>
+                <div class="sensor-card bg-white p-5 rounded-xl shadow-lg flex flex-col items-center" id="cardHumedadAire">
+                    <h2 class="text-xl font-semibold text-purple-700 flex items-center">
+                        <i data-lucide="cloud-rain" class="w-5 h-5 mr-2 text-blue-400"></i>
+                        Humedad del Aire
+                    </h2>
+                    <span class="sensor-value text-4xl font-bold text-purple-800 mt-2" id="humedad">Cargando...</span><span class="unit text-purple-600 text-lg">%</span>
+                </div>
+                <div class="sensor-card bg-white p-5 rounded-xl shadow-lg flex flex-col items-center" id="cardLuzAmbiente">
+                    <h2 class="text-xl font-semibold text-purple-700 flex items-center">
+                        <i data-lucide="sun" class="w-5 h-5 mr-2 text-yellow-500"></i>
+                        Luz Ambiente
+                    </h2>
+                    <span class="sensor-value text-4xl font-bold text-purple-800 mt-2" id="luzAmbiente">Cargando...</span><span class="unit text-purple-600 text-lg">%</span>
+                </div>
+            </div>
+
+            <!-- Records and Thresholds Section -->
+            <div class="records-section bg-orange-50 p-6 rounded-2xl shadow-md">
+                <h2 class="text-2xl font-semibold text-orange-700 mb-4 flex items-center">
+                    <i data-lucide="bar-chart-2" class="w-6 h-6 mr-2 text-orange-500"></i>
+                    Registros y Umbrales
+                </h2>
+                <h3 class="text-xl font-medium text-orange-600 mb-2">Valores Máximos Registrados</h3>
+                <div class="space-y-1 text-gray-700">
+                    <div class="record-item"><span class="record-label font-semibold">Temp. Máxima:</span> <span id="maxTemp">N/A</span>°C</div>
+                    <div class="record-item"><span class="record-label font-semibold">Hum. Aire Max:</span> <span id="maxHumidity">N/A</span>%</div>
+                    <div class="record-item"><span class="record-label font-semibold">Hum. Suelo Max:</span> <span id="maxSoilMoisture">N/A</span>%</div>
+                </div>
+                
+                <h3 class="text-xl font-medium text-orange-600 mt-6 mb-2">Umbrales del Sistema</h3>
+                <div class="space-y-1 text-gray-700">
+                    <div class="record-item"><span class="record-label font-semibold">Temp. Baja (Apagar):</span> <span id="thresholdTempLow">N/A</span>°C</div>
+                    <div class="record-item"><span class="record-label font-semibold">Temp. Alta (Advertencia):</span> <span id="thresholdTempHighWarning">N/A</span>°C</div>
+                    <div class="record-item"><span class="record-label font-semibold">Temp. Muy Alta (Crítica):</span> <span id="thresholdTempVeryHighCritical">N/A</span>°C</div>
+                    <div class="record-item"><span class="record-label font-semibold">Hum. Suelo Baja (Activar):</span> <span id="thresholdSoilLow">N/A</span>%</div>
+                    <div class="record-item"><span class="record-label font-semibold">Hum. Suelo Alta (Apagar):</span> <span id="thresholdSoilHigh">N/A</span>%</div>
+                    <div class="record-item"><span class="record-label font-semibold">Luz Baja (Advertencia):</span> <span id="thresholdLightLow">N/A</span>%</div>
+                    <div class="record-item"><span class="record-label font-semibold">Hora Inicio Día:</span> <span id="thresholdDayStart">N/A</span></div>
+                    <div class="record-item"><span class="record-label font-semibold">Hora Fin Día:</span> <span id="thresholdDayEnd">N/A</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs (moved here for better script loading order) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Firebase Configuration (Replace with your actual Firebase config)
+        const firebaseConfig = {
+            databaseURL: "https://scmj-jardin-default-rtdb.firebaseio.com/" // Your Firebase Realtime Database URL
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const jardinDataRef = database.ref('jardin_data');
+        const comandosWebRef = database.ref('comandos_web');
+
+        // UI Elements
+        const horaElement = document.getElementById('hora');
+        const temperaturaElement = document.getElementById('temperatura');
+        const humedadElement = document.getElementById('humedad');
+        const humedadSueloPromedioElement = document.getElementById('humedadSueloPromedio');
+        const humedadSuelo1Element = document.getElementById('humedadSuelo1'); 
+        const humedadSuelo2Element = document.getElementById('humedadSuelo2'); 
+        const luzAmbienteElement = document.getElementById('luzAmbiente');
+
+        const toggleButton = document.getElementById('toggleButton');
+        const bombaStatusElement = document.getElementById('bombaStatus');
+        const pauseDurationSelect = document.getElementById('pauseDuration');
+        const pauseButton = document.getElementById('pauseButton');
+        const cancelPauseButton = document.getElementById('cancelPauseButton'); 
+        const systemMessageElement = document.getElementById('systemMessage');
+        const userMessageElement = document.getElementById('userMessage');
+
+        const maxTempElement = document.getElementById('maxTemp');
+        const maxHumidityElement = document.getElementById('maxHumidity');
+        const maxSoilMoistureElement = document.getElementById('maxSoilMoisture');
+
+        const thresholdTempLowElement = document.getElementById('thresholdTempLow');
+        const thresholdTempHighWarningElement = document.getElementById('thresholdTempHighWarning'); 
+        const thresholdTempVeryHighCriticalElement = document.getElementById('thresholdTempVeryHighCritical'); 
+        const thresholdSoilLowElement = document.getElementById('thresholdSoilLow');
+        const thresholdSoilHighElement = document.getElementById('thresholdSoilHigh');
+        const thresholdLightLowElement = document.getElementById('thresholdLightLow');
+        const thresholdDayStartElement = document.getElementById('thresholdDayStart');
+        const thresholdDayEndElement = document.getElementById('thresholdDayEnd');
+
+        // New: Connection Status Element
+        const connectionStatusElement = document.getElementById('connectionStatus');
+
+        // Click Rate Limiting Variables
+        let lastPumpToggleTime = 0;
+        let lastPauseToggleTime = 0;
+        const clickCooldown = 5000; // 5 seconds cooldown
+
+        const clickLimitMessagePump = document.getElementById('clickLimitMessagePump');
+        const clickLimitMessagePause = document.getElementById('clickLimitMessagePause');
+
+        // New: Heartbeat/Connection Check Variables
+        let lastReceivedDataTimestamp = 0;
+        // ESP32 sends data every 500ms. If we don't get data for 3x that, assume offline.
+        const offlineThreshold = 3000; // 3 seconds (500ms * 6 = 3000ms, gives some buffer)
+        const offlineCheckInterval = 1000; // Check every 1 second
+
+        // Function to show/hide click limit message
+        function showClickLimitMessage(elementId) {
+            const messageElement = document.getElementById(elementId);
+            messageElement.classList.add('active');
+            setTimeout(() => {
+                messageElement.classList.remove('active');
+            }, clickCooldown);
+        }
+
+        // New: Function to check connection status
+        function checkConnectionStatus() {
+            const currentTime = Date.now();
+            if (currentTime - lastReceivedDataTimestamp > offlineThreshold) {
+                connectionStatusElement.classList.add('active');
+                // Optionally disable controls when offline
+                toggleButton.disabled = true;
+                pauseButton.disabled = true;
+                cancelPauseButton.disabled = true;
+                toggleButton.classList.add('opacity-50', 'cursor-not-allowed');
+                pauseButton.classList.add('opacity-50', 'cursor-not-allowed');
+                cancelPauseButton.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                connectionStatusElement.classList.remove('active');
+                // Re-enable controls if not critically disabled by ESP32
+                jardinDataRef.once('value').then(snapshot => {
+                    const data = snapshot.val();
+                    if (data && data.estado && !data.estado.releDisabledCritically) {
+                        toggleButton.disabled = false;
+                        pauseButton.disabled = false;
+                        cancelPauseButton.disabled = false;
+                        toggleButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                        pauseButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                        cancelPauseButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                });
+            }
+        }
+
+        // --- Firebase Data Listener ---
+        jardinDataRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            lastReceivedDataTimestamp = Date.now(); // Update timestamp on data reception
+            connectionStatusElement.classList.remove('active'); // Hide offline message
+
+            if (data) {
+                // Update Sensors
+                if (data.sensores) {
+                    temperaturaElement.textContent = parseFloat(data.sensores.temperatura).toFixed(1);
+                    humedadElement.textContent = parseFloat(data.sensores.humedadAire).toFixed(1);
+                    luzAmbienteElement.textContent = data.sensores.luzAmbiente;
+                    
+                    // Handle multiple soil moisture sensors and calculate average in JS
+                    const rawHumedadSuelo1 = data.sensores.humedadSuelo1;
+                    const rawHumedadSuelo2 = data.sensores.humedadSuelo2;
+
+                    let humedadSuelo1Display = 'N/A';
+                    let humedadSuelo2Display = 'N/A';
+                    let humedadSueloPromedioCalculated = 'N/A';
+                    let soilMoistureForLogic = 'N/A'; // Variable for applying styling logic
+
+                    if (rawHumedadSuelo1 !== undefined && rawHumedadSuelo2 !== undefined) {
+                        humedadSuelo1Display = rawHumedadSuelo1;
+                        humedadSuelo2Display = rawHumedadSuelo2;
+                        soilMoistureForLogic = (rawHumedadSuelo1 + rawHumedadSuelo2) / 2;
+                        humedadSueloPromedioCalculated = soilMoistureForLogic.toFixed(0); // Round to whole number for display
+                    } else if (rawHumedadSuelo1 !== undefined) {
+                        humedadSuelo1Display = rawHumedadSuelo1;
+                        soilMoistureForLogic = rawHumedadSuelo1;
+                        humedadSueloPromedioCalculated = rawHumedadSuelo1.toFixed(0);
+                    } else if (rawHumedadSuelo2 !== undefined) {
+                        humedadSuelo2Display = rawHumedadSuelo2;
+                        soilMoistureForLogic = rawHumedadSuelo2;
+                        humedadSueloPromedioCalculated = rawHumedadSuelo2.toFixed(0);
+                    }
+
+                    humedadSueloPromedioElement.textContent = humedadSueloPromedioCalculated;
+                    humedadSuelo1Element.textContent = `S1: ${humedadSuelo1Display}%`; 
+                    humedadSuelo2Element.textContent = `S2: ${humedadSuelo2Display}%`;
+
+                    // Apply visual feedback for sensor values (e.g., color for critical/warning)
+                    // Temperature card styling (simplified as ESP32 logic is commented)
+                    const tempCard = document.getElementById('cardTemperatura');
+                    tempCard.classList.remove('bg-blue-200', 'border-blue-500', 'bg-red-200', 'border-red-500', 'bg-orange-200', 'border-orange-500');
+                    tempCard.classList.add('bg-white');
+
+                    // Soil Moisture card styling - now uses soilMoistureForLogic (calculated average)
+                    const soilCard = document.getElementById('cardHumedadSuelo');
+                    if (data.umbrales && soilMoistureForLogic !== 'N/A' && parseFloat(soilMoistureForLogic) <= data.umbrales.UMBRAL_SUELO_SECO) {
+                        soilCard.classList.remove('bg-white', 'bg-blue-200', 'border-blue-500');
+                        soilCard.classList.add('bg-red-200', 'border-red-500'); // Dry
+                    } else if (data.umbrales && soilMoistureForLogic !== 'N/A' && parseFloat(soilMoistureForLogic) >= data.umbrales.UMBRAL_SUELO_ALTA_CRITICA) {
+                        soilCard.classList.remove('bg-white', 'bg-red-200', 'border-red-500');
+                        soilCard.classList.add('bg-blue-200', 'border-blue-500'); // Over-saturated
+                    } else {
+                        soilCard.classList.remove('bg-red-200', 'border-red-500', 'bg-blue-200', 'border-blue-500');
+                        soilCard.classList.add('bg-white');
+                    }
+                }
+
+                // Update Status
+                if (data.estado) {
+                    horaElement.textContent = data.estado.horaActual;
+                    bombaStatusElement.textContent = data.estado.releActivo ? 'ENCENDIDA' : 'APAGADA';
+                    toggleButton.textContent = data.estado.releActivo ? 'APAGAR BOMBA' : 'ENCENDER BOMBA';
+
+                    // Update button style based on pump status
+                    if (data.estado.releActivo) {
+                        toggleButton.classList.remove('bg-gray-400', 'bg-green-500');
+                        toggleButton.classList.add('bg-red-500', 'hover:bg-red-600', 'focus:ring-red-300');
+                    } else {
+                        toggleButton.classList.remove('bg-gray-400', 'bg-red-500');
+                        toggleButton.classList.add('bg-green-500', 'hover:bg-green-600', 'focus:ring-green-300');
+                    }
+
+                    // Disable pump button if critically disabled by ESP32 logic
+                    if (data.estado.releDisabledCritically) {
+                        toggleButton.disabled = true;
+                        toggleButton.classList.add('opacity-50', 'cursor-not-allowed');
+                        toggleButton.classList.remove('hover:bg-green-600', 'hover:bg-red-600', 'focus:ring-green-300', 'focus:ring-red-300');
+                    } else {
+                        // Only re-enable if not already disabled by offline status
+                        if (!connectionStatusElement.classList.contains('active')) {
+                            toggleButton.disabled = false;
+                            toggleButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                        }
+                    }
+
+                    // Update messages
+                    systemMessageElement.textContent = data.estado.systemMessage;
+                    userMessageElement.textContent = data.estado.userMessage;
+
+                    // Highlight messages based on content
+                    if (data.estado.systemMessage.includes("CRITICA") || data.estado.systemMessage.includes("ADVERTENCIA")) {
+                        systemMessageElement.classList.remove('bg-gray-200');
+                        systemMessageElement.classList.add('bg-red-100', 'text-red-800');
+                    } else {
+                        systemMessageElement.classList.remove('bg-red-100', 'text-red-800');
+                        systemMessageElement.classList.add('bg-gray-200', 'text-gray-800');
+                    }
+                    if (data.estado.userMessage.includes("denegada") || data.estado.userMessage.includes("Error")) {
+                        userMessageElement.classList.remove('bg-blue-100');
+                        userMessageElement.classList.add('bg-red-100', 'text-red-800');
+                    } else if (data.estado.userMessage.includes("Pausa activa") || data.estado.userMessage.includes("Control manual activo")) {
+                        userMessageElement.classList.remove('bg-blue-100');
+                        userMessageElement.classList.add('bg-yellow-100', 'text-yellow-800');
+                    } else {
+                        userMessageElement.classList.remove('bg-red-100', 'text-red-800', 'bg-yellow-100', 'text-yellow-800');
+                        userMessageElement.classList.add('bg-blue-100', 'text-blue-800');
+                    }
+                }
+
+                // Update Records
+                if (data.registros) {
+                    maxTempElement.textContent = parseFloat(data.registros.maxTempRecorded).toFixed(1);
+                    maxHumidityElement.textContent = parseFloat(data.registros.maxHumidityRecorded).toFixed(1);
+                    // maxSoilMoisture is still sent by ESP32, so we can use it directly
+                    maxSoilMoistureElement.textContent = data.registros.maxSoilMoistureRecorded;
+                }
+
+                // Update Thresholds
+                if (data.umbrales) {
+                    thresholdTempLowElement.textContent = parseFloat(data.umbrales.UMBRAL_TEMP_BAJA).toFixed(1);
+                    thresholdTempHighWarningElement.textContent = parseFloat(data.umbrales.UMBRAL_TEMP_ALTA_RIEGO_WARNING).toFixed(1);
+                    thresholdTempVeryHighCriticalElement.textContent = parseFloat(data.umbrales.UMBRAL_TEMP_MUY_ALTA_CRITICA).toFixed(1);
+                    thresholdSoilLowElement.textContent = data.umbrales.UMBRAL_SUELO_SECO;
+                    thresholdSoilHighElement.textContent = data.umbrales.UMBRAL_SUELO_ALTA_CRITICA;
+                    thresholdLightLowElement.textContent = data.umbrales.UMBRAL_LUZ_BAJA;
+                    thresholdDayStartElement.textContent = data.umbrales.HORA_INICIO_DIA;
+                    thresholdDayEndElement.textContent = data.umbrales.HORA_FIN_DIA;
+                }
+            } else {
+                // Handle no data state (e.g., Firebase path is empty or initial load)
+                horaElement.textContent = 'N/A';
+                temperaturaElement.textContent = 'N/A';
+                humedadElement.textContent = 'N/A';
+                humedadSueloPromedioElement.textContent = 'N/A';
+                humedadSuelo1Element.textContent = 'S1: N/A%';
+                humedadSuelo2Element.textContent = 'S2: N/A%';
+                luzAmbienteElement.textContent = 'N/A';
+                bombaStatusElement.textContent = 'Desconocido';
+                toggleButton.textContent = 'Error';
+                toggleButton.disabled = true;
+                systemMessageElement.textContent = 'Esperando datos del dispositivo...';
+                userMessageElement.textContent = '';
+            }
+        }, (errorObject) => {
+            console.error("The read failed: " + errorObject.code);
+            systemMessageElement.textContent = `Error de Firebase: ${errorObject.code}`;
+            systemMessageElement.classList.add('bg-red-100', 'text-red-800');
+            lastReceivedDataTimestamp = 0; // Force offline status check
+            checkConnectionStatus();
+        });
+
+        // --- Control Functions ---
+        async function togglePump() {
+            const currentTime = Date.now();
+            if (currentTime - lastPumpToggleTime < clickCooldown) {
+                showClickLimitMessage('clickLimitMessagePump');
+                return;
+            }
+            lastPumpToggleTime = currentTime;
+
+            const currentStatus = bombaStatusElement.textContent === 'ENCENDIDA';
+            const newState = !currentStatus;
+            const duration = newState ? 60 : 0; // 60 seconds if turning ON, 0 if turning OFF
+
+            try {
+                await comandosWebRef.child('toggleBomba').set({ state: newState, duration: duration });
+                userMessageElement.textContent = `Comando de bomba enviado: ${newState ? 'ENCENDER' : 'APAGAR'} por ${duration}s.`;
+                userMessageElement.classList.remove('bg-red-100', 'bg-yellow-100');
+                userMessageElement.classList.add('bg-blue-100');
+            } catch (error) {
+                console.error("Error al enviar comando de bomba:", error);
+                userMessageElement.textContent = "Error al enviar comando de bomba.";
+                userMessageElement.classList.remove('bg-blue-100', 'bg-yellow-100');
+                userMessageElement.classList.add('bg-red-100');
+            }
+        }
+
+        async function pauseAutoRiego() {
+            const currentTime = Date.now();
+            if (currentTime - lastPauseToggleTime < clickCooldown) {
+                showClickLimitMessage('clickLimitMessagePause');
+                return;
+            }
+            lastPauseToggleTime = currentTime;
+
+            const duration = parseInt(pauseDurationSelect.value);
+            try {
+                await comandosWebRef.child('pauseAutoRiego').set(duration);
+                userMessageElement.textContent = `Comando de pausa enviado: ${duration > 0 ? 'Pausar por ' + duration + 's.' : 'Cancelar pausa.'}`;
+                userMessageElement.classList.remove('bg-red-100', 'bg-blue-100');
+                userMessageElement.classList.add('bg-yellow-100');
+            } catch (error) {
+                console.error("Error al enviar comando de pausa:", error);
+                userMessageElement.textContent = "Error al enviar comando de pausa.";
+                userMessageElement.classList.remove('bg-blue-100', 'bg-yellow-100');
+                userMessageElement.classList.add('bg-red-100');
+            }
+        }
+
+        async function cancelPauseAutoRiego() {
+            const currentTime = Date.now();
+            if (currentTime - lastPauseToggleTime < clickCooldown) {
+                showClickLimitMessage('clickLimitMessagePause');
+                return;
+            }
+            lastPauseToggleTime = currentTime;
+
+            try {
+                await comandosWebRef.child('pauseAutoRiego').set(0); // Send 0 to cancel pause
+                userMessageElement.textContent = "Comando de cancelar pausa enviado.";
+                userMessageElement.classList.remove('bg-red-100', 'bg-yellow-100');
+                userMessageElement.classList.add('bg-blue-100');
+            } catch (error) {
+                console.error("Error al enviar comando de cancelar pausa:", error);
+                userMessageElement.textContent = "Error al enviar comando de cancelar pausa.";
+                userMessageElement.classList.remove('bg-blue-100', 'bg-yellow-100');
+                userMessageElement.classList.add('bg-red-100');
+            }
+        }
+
+        // Event Listeners
+        toggleButton.addEventListener('click', togglePump);
+        pauseButton.addEventListener('click', pauseAutoRiego);
+        cancelPauseButton.addEventListener('click', cancelPauseAutoRiego);
+
+        // Start the connection status check
+        setInterval(checkConnectionStatus, offlineCheckInterval);
+    </script>
+</body>
+</html>
